@@ -31,12 +31,19 @@ class DatabaseSeeder extends Seeder
 
         foreach ($accounts as [$role, $email, $name]) {
             $demoPassword = app()->environment('local') ? 'FuwSecurity@2026' : bin2hex(random_bytes(16));
-            $user = User::updateOrCreate(['email' => $email], [
+            if ($role === 'System Administrator') {
+                $demoPassword = env('ADMIN_PASSWORD') ?: $demoPassword;
+            }
+            // Runs on every deploy, so existing accounts and their passwords are left alone.
+            $user = User::firstOrCreate(['email' => $email], [
                 'name' => $name,
                 'password' => Hash::make($demoPassword),
                 'is_active' => true,
                 'email_verified_at' => now(),
             ]);
+            if (!$user->wasRecentlyCreated) {
+                continue;
+            }
             $user->syncRoles([$role]);
         }
     }

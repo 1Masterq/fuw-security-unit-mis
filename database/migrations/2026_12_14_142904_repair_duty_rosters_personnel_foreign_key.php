@@ -11,6 +11,11 @@ return new class extends Migration
      */
     public function up(): void
     {
+        // Repairs a SQLite-only foreign key problem; MySQL rejects the DROP INDEX syntax below.
+        if (Schema::getConnection()->getDriverName() !== 'sqlite') {
+            return;
+        }
+
         if (!Schema::hasTable('personnel')) {
             return;
         }
